@@ -93,13 +93,14 @@ export function initFloatingBall(onOpen) {
 
     let dragging = false;
     let moved = false;
+    let suppressNextClick = false;
     let startX = 0;
     let startY = 0;
     let origLeft = 0;
     let origTop = 0;
 
     ballEl.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0) return;
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
         dragging = true;
         moved = false;
         startX = e.clientX;
@@ -107,7 +108,7 @@ export function initFloatingBall(onOpen) {
         const rect = ballEl.getBoundingClientRect();
         origLeft = rect.left;
         origTop = rect.top;
-        ballEl.setPointerCapture?.(e.pointerId);
+        try { ballEl.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
         ballEl.classList.remove('is-tucked-left', 'is-tucked-right');
     });
 
@@ -115,7 +116,7 @@ export function initFloatingBall(onOpen) {
         if (!dragging) return;
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
-        if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
         if (!moved) return;
         const nx = clamp(origLeft + dx, 8, window.innerWidth - 58);
         const ny = clamp(origTop + dy, 12, window.innerHeight - 62);
@@ -123,24 +124,35 @@ export function initFloatingBall(onOpen) {
         ballEl.style.top = `${ny}px`;
     });
 
-    const endDrag = () => {
+    const endDrag = (e) => {
         if (!dragging) return;
         dragging = false;
+        try { ballEl.releasePointerCapture?.(e.pointerId); } catch { /* ignore */ }
         if (moved) {
+            suppressNextClick = true;
+            setTimeout(() => { suppressNextClick = false; }, 120);
             const rect = ballEl.getBoundingClientRect();
             const settings = loadSettings();
             settings.ui.ball.x = Math.round(rect.left);
             settings.ui.ball.y = Math.round(rect.top);
             saveSettings();
             applyBallVisuals();
-        } else {
-            clearNotification();
-            onOpenCallback?.();
         }
     };
 
     ballEl.addEventListener('pointerup', endDrag);
     ballEl.addEventListener('pointercancel', endDrag);
+
+    ballEl.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (suppressNextClick) {
+            suppressNextClick = false;
+            return;
+        }
+        clearNotification();
+        onOpenCallback?.();
+    });
     window.addEventListener('resize', applyBallVisuals);
 
     onRunnerEvent(({ state }) => updateRunnerBadge(state));
