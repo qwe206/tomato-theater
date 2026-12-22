@@ -13,6 +13,7 @@ let mainSlotEl = null;
 let toastWrapEl = null;
 let customStyleEl = null;
 let activeNav = 'stage'; // 'stage' | 'scripts' | 'favorites' | 'settings'
+let lastOpenedAt = 0;
 
 let stageCtrl = null;
 let scriptsCtrl = null;
@@ -76,13 +77,21 @@ function renderActiveNav() {
 }
 
 function openModal(tab = null) {
-    if (!rootEl) mountAppShell();
-    if (tab) activeNav = tab;
-    clearNotification();
-    rootEl.classList.add('is-open');
-    applyAppearance();
-    renderActiveNav();
-    refreshFloatingBall();
+    try {
+        if (!rootEl) mountAppShell();
+        if (tab) activeNav = tab;
+        lastOpenedAt = Date.now();
+        clearNotification();
+        rootEl.classList.add('is-open');
+        rootEl.style.display = 'flex';
+        applyAppearance();
+        renderActiveNav();
+        refreshFloatingBall();
+        console.log('[🍅小剧场] 已打开面板');
+    } catch (err) {
+        console.error('[🍅小剧场] openModal error:', err);
+        toast(`打开小剧场失败：${err.message || err}`, 'error');
+    }
 }
 
 function closeModal() {
@@ -95,6 +104,7 @@ function closeModal() {
         return;
     }
     rootEl.classList.remove('is-open');
+    rootEl.style.display = 'none';
     refreshFloatingBall();
 }
 
@@ -187,9 +197,11 @@ function mountAppShell() {
     rootEl.querySelector('[data-rail-act="close"]')?.addEventListener('click', closeModal);
     rootEl.querySelector('[data-rail-act="exit-zen"]')?.addEventListener('click', toggleZen);
 
-    // 点击遮罩关闭
-    rootEl.addEventListener('click', (e) => {
-        if (e.target === rootEl) closeModal();
+    // 点击遮罩关闭（用 pointerdown + 刚打开保护，避免同一次点击误关）
+    rootEl.addEventListener('pointerdown', (e) => {
+        if (e.target === rootEl && Date.now() - lastOpenedAt > 250) {
+            closeModal();
+        }
     });
 
     // Esc 快捷退出沉浸或关闭
@@ -281,9 +293,11 @@ async function bootstrap() {
     loadSettings();
     mountAppShell();
     initFloatingBall(() => openModal());
+    window.__tomatoTheaterOpen = () => openModal();
     await mountSettingsDrawer();
     bindSillyTavernEvents();
-    addLog('info', '🍅小剧场已就绪');
+    addLog('info', '🍅小剧场已就绪 (v1.0.1)');
+    console.log('[🍅小剧场] 已加载 v1.0.1');
 }
 
 if (document.readyState === 'loading') {

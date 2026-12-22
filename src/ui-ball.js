@@ -99,38 +99,30 @@ export function initFloatingBall(onOpen) {
     let origLeft = 0;
     let origTop = 0;
 
-    ballEl.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 && e.pointerType === 'mouse') return;
-        dragging = true;
-        moved = false;
-        startX = e.clientX;
-        startY = e.clientY;
-        const rect = ballEl.getBoundingClientRect();
-        origLeft = rect.left;
-        origTop = rect.top;
-        try { ballEl.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
-        ballEl.classList.remove('is-tucked-left', 'is-tucked-right');
-    });
-
-    ballEl.addEventListener('pointermove', (e) => {
+    const onPointerMove = (e) => {
         if (!dragging) return;
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
-        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+        if (!moved && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+            moved = true;
+            ballEl.classList.remove('is-tucked-left', 'is-tucked-right');
+        }
         if (!moved) return;
         const nx = clamp(origLeft + dx, 8, window.innerWidth - 58);
         const ny = clamp(origTop + dy, 12, window.innerHeight - 62);
         ballEl.style.left = `${nx}px`;
         ballEl.style.top = `${ny}px`;
-    });
+    };
 
-    const endDrag = (e) => {
+    const endDrag = () => {
         if (!dragging) return;
         dragging = false;
-        try { ballEl.releasePointerCapture?.(e.pointerId); } catch { /* ignore */ }
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', endDrag);
+        window.removeEventListener('pointercancel', endDrag);
         if (moved) {
             suppressNextClick = true;
-            setTimeout(() => { suppressNextClick = false; }, 120);
+            setTimeout(() => { suppressNextClick = false; }, 180);
             const rect = ballEl.getBoundingClientRect();
             const settings = loadSettings();
             settings.ui.ball.x = Math.round(rect.left);
@@ -140,8 +132,19 @@ export function initFloatingBall(onOpen) {
         }
     };
 
-    ballEl.addEventListener('pointerup', endDrag);
-    ballEl.addEventListener('pointercancel', endDrag);
+    ballEl.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        dragging = true;
+        moved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        const rect = ballEl.getBoundingClientRect();
+        origLeft = rect.left;
+        origTop = rect.top;
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+    });
 
     ballEl.addEventListener('click', (e) => {
         e.preventDefault();

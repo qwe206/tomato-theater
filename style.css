@@ -17,7 +17,7 @@
 /* 悬浮球 */
 #tt-ball {
     position: fixed;
-    z-index: 9998;
+    z-index: 2147482999;
     width: 50px;
     height: 50px;
     border-radius: 50%;
@@ -28,12 +28,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    cursor: grab;
+    cursor: pointer;
     user-select: none;
     touch-action: none;
     transition: transform 0.22s ease, opacity 0.2s ease, box-shadow 0.2s ease;
     font-size: 22px;
 }
+#tt-ball * { pointer-events: none; }
 #tt-ball:active { cursor: grabbing; }
 #tt-ball:hover {
     transform: scale(1.06);
@@ -96,7 +97,7 @@
 
     position: fixed;
     inset: 0;
-    z-index: 10000;
+    z-index: 2147483000;
     background: rgba(8, 7, 6, 0.62);
     backdrop-filter: blur(6px);
     display: none;
@@ -107,7 +108,7 @@
     color: var(--tt-text);
     box-sizing: border-box;
 }
-#tt-root.is-open { display: flex; }
+#tt-root.is-open { display: flex !important; }
 #tt-root[data-theme="light"] {
     --tt-bg: #f6f2eb;
     --tt-surface: #ffffff;
